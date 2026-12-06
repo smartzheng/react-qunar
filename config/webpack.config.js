@@ -144,22 +144,10 @@ module.exports = function (webpackEnv) {
     // These are the "entry points" to our application.
     // This means they will be the "root" imports that are included in JS bundle.
     entry: {
-      index: [
-        paths.appIndexJs,
-        isEnvDevelopment && require.resolve('react-dev-utils/webpackHotDevClient')
-      ].filter(Boolean),
-      query: [
-        paths.appQueryJs,
-        isEnvDevelopment && require.resolve('react-dev-utils/webpackHotDevClient')
-      ].filter(Boolean),
-      order: [
-        paths.appOrderJs,
-        isEnvDevelopment && require.resolve('react-dev-utils/webpackHotDevClient')
-      ].filter(Boolean),
-      ticket: [
-        paths.appTicketJs,
-        isEnvDevelopment && require.resolve('react-dev-utils/webpackHotDevClient')
-      ].filter(Boolean)
+      index: paths.appIndexJs,
+      query: paths.appQueryJs,
+      order: paths.appOrderJs,
+      ticket: paths.appTicketJs
     },
     output: {
       // The build folder.
@@ -170,7 +158,7 @@ module.exports = function (webpackEnv) {
       // In development, it does not produce real files.
       filename: isEnvProduction
         ? 'static/js/[name].[contenthash:8].js'
-        : isEnvDevelopment && 'static/js/bundle.js',
+        : isEnvDevelopment && 'static/js/[name].bundle.js',
       // TODO: remove this when upgrading to webpack 5
       futureEmitAssets: true,
       // There are also additional JS chunk files if you use code splitting.
@@ -236,12 +224,13 @@ module.exports = function (webpackEnv) {
           // Disabled on WSL (Windows Subsystem for Linux) due to an issue with Terser
           // https://github.com/webpack-contrib/terser-webpack-plugin/issues/21
           parallel: !isWsl,
-          // Enable file caching
-          cache: true,
+          // This Terser plugin uses MD4 for its cache keys.
+          cache: false,
           sourceMap: shouldUseSourceMap,
         }),
         // This is only used in production mode
         new OptimizeCSSAssetsPlugin({
+          cssProcessor: require('postcss')([require('cssnano')()]),
           cssProcessorOptions: {
             parser: safePostCssParser,
             map: shouldUseSourceMap
@@ -624,8 +613,6 @@ module.exports = function (webpackEnv) {
       // during a production build.
       // Otherwise React will be compiled in the very slow development mode.
       new webpack.DefinePlugin(env.stringified),
-      // This is necessary to emit hot updates (currently CSS only):
-      isEnvDevelopment && new webpack.HotModuleReplacementPlugin(),
       // Watcher doesn't work well if you mistype casing in a path so we use
       // a plugin that prints an error when you attempt to do this.
       // See https://github.com/facebook/create-react-app/issues/240
